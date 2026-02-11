@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meme Click - Edição Renascença</title>
+    <style>
+        :root {
+            --primary: #00e5ff; /* Azul Ciano */
+            --secondary: #ff0055; /* Rosa Neon */
+            --gold: #ffd700; /* Ouro para Renascimento */
+            --bg-dark: #0f0f1a;
+            --bg-panel: #1a1a2e;
+            --text-color: #ffffff;
+            --click-color: #ffcc00;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-user-drag: none; }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-color);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Modal de Nome --- */
+        #name-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        .modal-content {
+            background: var(--bg-panel);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid var(--primary);
+            text-align: center;
+            box-shadow: 0 0 30px var(--primary);
+            max-width: 90%;
+            width: 400px;
+        }
+
+        .modal-content input {
+            padding: 10px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            border: none;
+            margin: 15px 0;
+            width: 80%;
+            text-align: center;
+        }
+
+        .btn-start {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            padding: 10px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-start:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--primary); }
+
+        /* --- Cabeçalho --- */
+        header {
+            background-color: rgba(0, 0, 0, 0.9);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary);
+            z-index: 10;
+        }
+
+        .game-title h1 { margin: 0; font-size: 1.5rem; text-transform: uppercase; color: var(--primary); }
+        .player-badge { font-size: 0.9rem; color: #aaa; }
+
+        .stats-container { text-align: right; }
+        #meme-count { font-size: 1.8rem; font-weight: bold; color: var(--primary); line-height: 1; }
+        .sub-stats { font-size: 0.8rem; color: #ccc; display: flex; gap: 15px; justify-content: flex-end; margin-top: 5px;}
+        .stat-item span { font-weight: bold; color: white; }
+
+        /* --- Placar (Leaderboard) --- */
+        .leaderboard-bar {
+            background: rgba(255, 215, 0, 0.1);
+            border-bottom: 1px solid var(--gold);
+            padding: 5px 20px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--gold);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* --- Layout Principal --- */
+        main { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+        /* --- Área de Clique --- */
+        .click-zone {
+            flex: 1;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            background: radial-gradient(circle, #2a2a40 0%, var(--bg-dark) 70%);
+            position: relative;
+        }
+
+        .main-meme {
+            width: 200px; height: 200px;
+            font-size: 150px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            filter: drop-shadow(0 0 20px rgba(0, 229, 255, 0.4));
+            z-index: 2;
+        }
+        .main-meme:active { transform: scale(0.9) rotate(10deg); }
+        .main-meme:hover { transform: scale(1.1); filter: drop-shadow(0 0 40px rgba(0, 229, 255, 0.6)); }
+
+        /* --- Loja --- */
+        .shop-zone {
+            width: 400px;
+            background-color: var(--bg-panel);
+            border-left: 2px solid #333;
+            display: flex; flex-direction: column;
+        }
+        .shop-header {
+            padding: 15px; background: rgba(0,0,0,0.3);
+            text-align: center; font-weight: bold; color: var(--secondary);
+            border-bottom: 1px solid #333;
+        }
+        .shop-items { flex: 1; overflow-y: auto; padding: 10px; }
+
+        /* --- Estilo dos Itens da Loja --- */
+        .shop-item {
+            background: #252535; border-radius: 8px; padding: 10px; margin-bottom: 10px;
+            display: flex; align-items: center; justify-content: space-between;
+            cursor: pointer; border: 1px solid #333; transition: 0.2s;
+        }
+        .shop-item:hover { background: #303045; border-color: var(--primary); transform: translateX(-2px); }
+        .shop-item.disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); }
+        .item-icon { font-size: 2.5rem; margin-right: 15px; width: 50px; text-align: center; }
+        .item-info { flex: 1; }
+        .item-name { font-weight: bold; color: white; }
+        .item-cost { color: var(--primary); font-size: 0.9rem; }
+        .item-effects { display: flex; gap: 10px; font-size: 0.75rem; color: #aaa; margin-top: 2px; }
+        .effect-click { color: var(--click-color); }
+        .item-count { font-size: 1.5rem; font-weight: bold; color: rgba(255,255,255,0.1); }
+
+        /* --- Sistema de Renascimento (Rebirth) --- */
+        .rebirth-section {
+            padding: 15px;
+            background: rgba(255, 215, 0, 0.05);
+            border-top: 1px solid var(--gold);
+            text-align: center;
+        }
+        #rebirth-btn {
+            background: linear-gradient(45deg, #b8860b, #ffd700);
+            border: none;
+            color: #000;
+            padding: 12px;
+            width: 100%;
+            font-weight: bold;
+            font-size: 1rem;
+            border-radius: 5px;
+            cursor: not-allowed;
+            opacity: 0.5;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+        #rebirth-btn.active {
+            cursor: pointer;
+            opacity: 1;
+            box-shadow: 0 0 15px var(--gold);
+        }
+        #rebirth-btn.active:hover { transform: scale(1.02); }
+        .rebirth-info { font-size: 0.8rem; color: #ccc; margin-top: 5px; }
+
+        /* --- Efeitos --- */
+        @keyframes floatUp { to { transform: translateY(-100px); opacity: 0; } }
+        .floating-text {
+            position: absolute; font-weight: bold; font-size: 1.5rem;
+            pointer-events: none; animation: floatUp 1s forwards; text-shadow: 0 0 5px black; z-index: 100;
+        }
+        
+        .toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.9); border: 1px solid var(--primary);
+            color: white; padding: 10px 20px; border-radius: 20px;
+            animation: fadeOut 3s forwards; z-index: 200;
+        }
+        @keyframes fadeOut { 0% { opacity: 0; transform: translate(50%, 20px); } 10% { opacity: 1; transform: translate(50%, 0); } 90% { opacity: 1; } 100% { opacity: 0; } }
+
+        /* Mobile */
+        @media (max-width: 768px) {
+            main { flex-direction: column; }
+            .shop-zone { width: 100%; height: 50%; border-left: none; border-top: 2px solid #333; }
+            .click-zone { height: 50%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Modal Inicial -->
+    <div id="name-modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0; color: var(--primary);">MEME CLICK</h2>
+            <p>Digite seu nome para entrar no ranking global:</p>
+            <input type="text" id="player-name-input" placeholder="Seu Nickname..." maxlength="12">
+            <button class="btn-start" onclick="startGame()">ENTRAR</button>
+        </div>
+    </div>
+
+    <header>
+        <div class="game-title">
+            <h1>Meme Click 🎭</h1>
+            <div class="player-badge">Jogador: <span id="display-name">...</span></div>
+        </div>
+        <div class="stats-container">
+            <div id="meme-count">0</div>
+            <div class="sub-stats">
+                <div class="stat-item">👆 <span id="click-power">1</span></div>
+                <div class="stat-item">⚡ <span id="auto-power">0</span>/s</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Placar Global (Local) -->
+    <div class="leaderboard-bar">
+        <span>🏆 RECORDE MUNDIAL (LOCAL):</span>
+        <strong id="top-player-name">Ninguém</strong> - <span id="top-player-score">0</span> Memes
+    </div>
+
+    <main>
+        <section class="click-zone" id="click-zone">
+            <div class="main-meme" id="main-meme">🎭</div>
+            <div style="margin-top: 20px; font-size: 0.9rem; color: #888;">Clique para gerar Memes!</div>
+        </section>
+
+        <section class="shop-zone">
+            <div class="shop-header">Loja de Upgrades</div>
+            <div class="shop-items" id="shop-container"></div>
+            
+            <!-- Sistema de Renascimento -->
+            <div class="rebirth-section">
+                <button id="rebirth-btn" onclick="doRebirth()">RENASCER (REBIRTH)</button>
+                <div class="rebirth-info">
+                    Requer: <span id="rebirth-req">1,000,000</span> Memes Totais<br>
+                    Multiplicador Atual: x<span id="rebirth-mult">1.0</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /* --- Configurações --- */
+        const REBIRTH_THRESHOLD = 1000000; // 1 Milhão para renascer
+        
+        let gameState = {
+            playerName: "Anonimo",
+            memes: 0,
+            totalMemes: 0,
+            clickPower: 1,
+            autoPower: 0,
+            rebirths: 0,
+            rebirthMultiplier: 1.0,
+            startTime: Date.now()
+        };
+
+        // Melhor jogador (Salvo no LocalStorage simulando DB)
+        let leaderboard = {
+            name: "Ninguém",
+            score: 0
+        };
+
+        const upgrades = [
+            { id: 'basic_click', name: 'Cursor Meme', icon: '👆', baseCost: 15, baseProduction: 0, clickBonus: 1, count: 0 },
+            { id: 'meme_bot', name: 'Bot de Spam', icon: '🤖', baseCost: 100, baseProduction: 4, clickBonus: 0, count: 0 },
+            { id: 'frog', name: 'Sapo Rico', icon: '🐸', baseCost: 1100, baseProduction: 12, clickBonus: 5, count: 0 },
+            { id: 'troll', name: 'Troll Face', icon: '😏', baseCost: 12000, baseProduction: 50, clickBonus: 20, count: 0 },
+            { id: 'doge', name: 'Doge Poderoso', icon: '🐕', baseCost: 130000, baseProduction: 250, clickBonus: 100, count: 0 },
+            { id: 'chad', name: 'Gigachad', icon: '💪', baseCost: 1400000, baseProduction: 1000, clickBonus: 500, count: 0 },
+            { id: 'admin', name: 'Admin do Servidor', icon: '👨‍💻', baseCost: 20000000, baseProduction: 7500, clickBonus: 2000, count: 0 }
+        ];
+
+        /* --- Elementos --- */
+        const elMemeCount = document.getElementById('meme-count');
+        const elClickPower = document.getElementById('click-power');
+        const elAutoPower = document.getElementById('auto-power');
+        const elMainMeme = document.getElementById('main-meme');
+        const elShop = document.getElementById('shop-container');
+        const elRebirthBtn = document.getElementById('rebirth-btn');
+        const elRebirthReq = document.getElementById('rebirth-req');
+        const elRebirthMult = document.getElementById('rebirth-mult');
+        const elDisplayName = document.getElementById('display-name');
+        const elTopName = document.getElementById('top-player-name');
+        const elTopScore = document.getElementById('top-player-score');
+
+        /* --- Inicialização --- */
+        function startGame() {
+            const inputName = document.getElementById('player-name-input').value.trim();
+            if (inputName) {
+                gameState.playerName = inputName;
+            }
+            
+            document.getElementById('name-modal').style.display = 'none';
+            elDisplayName.innerText = gameState.playerName;
+            
+            loadGame();
+            recalculateStats();
+            renderShop();
+            updateUI();
+
+            // Auto Save a cada 30s
+            setInterval(saveGame, 30000);
+
+            // Loop de Jogo
+            setInterval(() => {
+                if (gameState.autoPower > 0) {
+                    addMemes(gameState.autoPower, false);
+                }
+                updateLeaderboardCheck(); // Verifica se bateu o recorde
+            }, 1000);
+
+            // Loop de UI
+            setInterval(updateUI, 100);
+        }
+
+        /* --- Lógica Core --- */
+        function addMemes(amount, isClick) {
+            gameState.memes += amount;
+            gameState.totalMemes += amount;
+            
+            if (isClick) {
+                createFloatingText(`+${formatNumber(Math.floor(amount))}`);
+            }
+        }
+
+        function buyUpgrade(index) {
+            const u = upgrades[index];
+            const cost = calculateCost(u);
+            if (gameState.memes >= cost) {
+                gameState.memes -= cost;
+                u.count++;
+                recalculateStats();
+                renderShop();
+                saveGame(); // Salva ao comprar
+            } else {
+                showToast("Memes insuficientes!");
+            }
+        }
+
+        function calculateCost(u) {
+            return Math.floor(u.baseCost * Math.pow(1.15, u.count));
+        }
+
+        function recalculateStats() {
+            // Multiplicador de Renascimento: 1 + (0.5 * renascimentos)
+            // Ex: 1 renascimento = 1.5x, 2 renascimentos = 2.0x
+            const mult = 1 + (gameState.rebirths * 0.5);
+            gameState.rebirthMultiplier = mult;
+
+            let auto = 0;
+            let click = 1; // Base
+
+            upgrades.forEach(u => {
+                auto += (u.baseProduction * u.count);
+                click += (u.clickBonus * u.count);
+            });
+
+            gameState.autoPower = auto * mult;
+            gameState.clickPower = click * mult;
+        }
+
+        /* --- Renascimento --- */
+        function doRebirth() {
+            if (gameState.totalMemes < REBIRTH_THRESHOLD) {
+                showToast(`Você precisa de ${formatNumber(REBIRTH_THRESHOLD)} Memes totais para renascer!`);
+                return;
+            }
+
+            if (confirm(`Tem certeza? Você perderá todos os upgrades e moedas atuais, mas ganhará um multiplicador de poder permanente!\nMultiplicador atual: x${gameState.rebirthMultiplier.toFixed(1)} -> Novo: x${(gameState.rebirthMultiplier + 0.5).toFixed(1)}`)) {
+                gameState.rebirths++;
+                gameState.memes = 0;
+                gameState.totalMemes = 0; // Opcional: resetar total ou manter? Geralmente reseta em games simples.
+                
+                // Resetar upgrades
+                upgrades.forEach(u => u.count = 0);
+                
+                recalculateStats();
+                renderShop();
+                saveGame();
+                showToast(`RENASCIMENTO REALIZADO! Bônus: x${gameState.rebirthMultiplier.toFixed(1)}`);
+            }
+        }
+
+        /* --- Placar (Simulado) --- */
+        function updateLeaderboardCheck() {
+            // Atualiza o recorde local se o jogador atual superar
+            // (Em um jogo real com servidor, isso enviaria dados para o backend)
+            // Aqui usamos o total acumulado na vida ou o máximo atingido na sessão?
+            // Vamos usar o 'totalMemes' acumulado antes do rebirth como base de "Score", 
+            // mas para simplificar, vamos salvar o "Record Pessoal" no save.
+
+            // Para este exemplo: O placar mostra o maior score salvo no LocalStorage deste navegador.
+            const currentSave = JSON.parse(localStorage.getItem('memeClickSave') || '{}');
+            if (currentSave.bestScore && currentSave.bestScore > leaderboard.score) {
+                leaderboard.score = currentSave.bestScore;
+                leaderboard.name = currentSave.bestName;
+                updateLeaderboardUI();
+            }
+        }
+
+        function updateLeaderboardUI() {
+            elTopName.innerText = leaderboard.name;
+            elTopScore.innerText = formatNumber(leaderboard.score);
+        }
+
+        /* --- UI --- */
+        function updateUI() {
+            elMemeCount.innerText = formatNumber(Math.floor(gameState.memes));
+            elClickPower.innerText = formatNumber(Math.floor(gameState.clickPower));
+            elAutoPower.innerText = formatNumber(Math.floor(gameState.autoPower));
+            
+            elRebirthMult.innerText = gameState.rebirthMultiplier.toFixed(1);
+            elRebirthReq.innerText = formatNumber(REBIRTH_THRESHOLD);
+
+            // Botão Rebirth
+            if (gameState.totalMemes >= REBIRTH_THRESHOLD) {
+                elRebirthBtn.classList.add('active');
+                elRebirthBtn.disabled = false;
+                elRebirthBtn.innerText = "✨ RENASCER AGORA ✨";
+            } else {
+                elRebirthBtn.classList.remove('active');
+                elRebirthBtn.disabled = true;
+                elRebirthBtn.innerText = "Renascer (Bloqueado)";
+            }
+
+            // Loja visibilidade
+            document.querySelectorAll('.shop-item').forEach((btn, idx) => {
+                const cost = calculateCost(upgrades[idx]);
+                if (gameState.memes >= cost) btn.classList.remove('disabled');
+                else btn.classList.add('disabled');
+            });
+        }
+
+        function renderShop() {
+            elShop.innerHTML = '';
+            upgrades.forEach((u, i) => {
+                const cost = calculateCost(u);
+                const div = document.createElement('div');
+                div.className = 'shop-item disabled';
+                div.onclick = () => buyUpgrade(i);
+                
+                div.innerHTML = `
+                    <div class="item-icon">${u.icon}</div>
+                    <div class="item-info">
+                        <div class="item-name">${u.name}</div>
+                        <div class="item-cost">💰 ${formatNumber(cost)}</div>
+                        <div class="item-effects">
+                            <span>⚡ +${u.baseProduction}/s</span>
+                            ${u.clickBonus > 0 ? `<span class="effect-click">👆 +${u.clickBonus}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="item-count">${u.count}</div>
+                `;
+                elShop.appendChild(div);
+            });
+        }
+
+        function createFloatingText(text) {
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.innerText = text;
+            el.style.color = `hsl(${Math.random() * 360}, 100%, 70%)`; // Cores aleatórias
+            
+            const rect = elMainMeme.getBoundingClientRect();
+            el.style.left = `${rect.left + rect.width/2 + (Math.random()-0.5)*50}px`;
+            el.style.top = `${rect.top + rect.height/2}px`;
+            
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function showToast(msg) {
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.innerText = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000000) return (num / 1000000000).toFixed(2) + 'B';
+            if (num >= 1000000) return (num / 1000000).toFixed(2) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+            return Math.floor(num).toString();
+        }
+
+        /* --- Sistema de Save/Load --- */
+        function saveGame() {
+            // Calcula o melhor score (usando total acumulado nesta vida + anteriores seria complexo,
+            // vamos simplificar: Score = Total de Memes gerados na jogatina atual + valor salvo anterior?
+            // Não, vamos salvar um "HighScore" simples.
+            
+            const savedData = JSON.parse(localStorage.getItem('memeClickSave') || '{}');
+            const currentHighScore = savedData.bestScore || 0;
+            
+            // Se o total atual (que reseta no rebirth) for maior que o salvo, atualiza.
+            // OBS: Em jogos de rebirth, o score é geralmente a soma de todos os "First Killings" ou similar.
+            // Vamos simplificar: O "Score" para o placar será o `totalMemes` acumulado antes de resetar.
+            // Como resetamos o totalMemes no JS acima, precisamos ter cuidado.
+            // *Correção*: Não vou resetar o totalMemes no save, apenas o da memória para calculo do botão.
+            // Para simplificar: O score salvo será o maior valor de `totalMemes` já alcançado.
+            
+            let newBestScore = currentHighScore;
+            // Precisamos rastrear o lifetime total de verdade, não só da sessão.
+            // Vamos salvar 'lifetimeMemes' separadamente no save.
+            
+            // Lógica ajustada de Save:
+            const saveObj = {
+                name: gameState.playerName,
+                memes: gameState.memes,
+                lifetimeMemes: (savedData.lifetimeMemes || 0) + gameState.autoPower, // Aproximado ou acumulado real?
+                // Melhor approach: Salvar tudo do estado
+                playerName: gameState.playerName,
+                memes: gameState.memes,
+                rebirths: gameState.rebirths,
+                upgrades: upgrades.map(u => ({id: u.id, count: u.count})),
+                bestScore: Math.max(currentHighScore, gameState.totalMemes),
+                bestName: (gameState.totalMemes > currentHighScore) ? gameState.playerName : (savedData.bestName || "Anonimo")
+            };
+            
+            // Atualiza leaderboard local com o que está sendo salvo
+            leaderboard.name = saveObj.bestName;
+            leaderboard.score = saveObj.bestScore;
+            updateLeaderboardUI();
+
+            localStorage.setItem('memeClickSave', JSON.stringify(saveObj));
+            console.log("Jogo salvo automaticamente.");
+        }
+
+        function loadGame() {
+            const data = localStorage.getItem('memeClickSave');
+            if (data) {
+                try {
+                    const s = JSON.parse(data);
+                    gameState.playerName = s.playerName;
+                    gameState.memes = s.memes || 0;
+                    gameState.rebirths = s.rebirths || 0;
+                    
+                    // Restaurar Leaderboard
+                    if (s.bestScore) {
+                        leaderboard.score = s.bestScore;
+                        leaderboard.name = s.bestName || s.playerName;
+                        updateLeaderboardUI();
+                    }
+
+                    // Restaurar upgrades
+                    if (s.upgrades) {
+                        s.upgrades.forEach(saved => {
+                            const u = upgrades.find(x => x.id === saved.id);
+                            if (u) u.count = saved.count;
+                        });
+                    }
+                    elDisplayName.innerText = gameState.playerName;
+                } catch (e) { console.error("Erro no save", e); }
+            }
+        }
+
+        // Evento de Clique
+        elMainMeme.addEventListener('mousedown', (e) => {
+            addMemes(gameState.clickPower, true);
+            elMainMeme.style.transform = "scale(0.9)";
+            setTimeout(() => elMainMeme.style.transform = "scale(1)", 100);
+            
+            // Efeito glitch de memes
+            if (Math.random() > 0.9) {
+                const memes = ['😂', '💀', '🗿', '👽', '🐸', '🚽'];
+                elMainMeme.innerText = memes[Math.floor(Math.random() * memes.length)];
+                setTimeout(() => elMainMeme.innerText = '🎭', 300);
+            }
+        });
+
+    </script>
+</body>
+</html>
